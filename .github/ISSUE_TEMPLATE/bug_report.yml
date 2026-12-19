@@ -1,0 +1,82 @@
+name: 缺陷报告
+description: 报告一个可以复现的 Bug
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你花时间报告问题。请尽量提供可复现信息；涉及安全漏洞时请勿使用本模板，
+        改为通过 [GitHub 私密漏洞报告](https://github.com/helloiimok/custom-report/security/advisories/new) 提交。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 发生了什么？影响范围是什么？
+      placeholder: 例如：在打印模板设计器中导入 xlsx 后，合并单元格边框丢失。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 请给出最小可复现路径；能附模板、SQL 或截图更好。
+      placeholder: |
+        1. 打开 …
+        2. 点击 …
+        3. 看到 …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 如有报错，请粘贴完整错误信息或后端日志片段。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / 提交
+      description: 服务端版本、镜像标签或 Git 提交 SHA。
+      placeholder: 例如：main@db0ebdb / community-v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: 部署方式
+      options:
+        - Docker Compose
+        - 本地开发（mvn spring-boot:run + npm run dev）
+        - 其他（请在问题描述中说明）
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      description: 数据库与版本、浏览器、操作系统等。
+      placeholder: PostgreSQL 16 / Chrome 130 / Ubuntu 24.04
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志、截图或补充材料
+      description: 请先移除密钥、真实客户数据与内部地址。
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索现有 Issue，确认不是重复问题
+          required: true
+        - label: 我已移除日志与截图中的密钥、口令和真实客户数据
+          required: true

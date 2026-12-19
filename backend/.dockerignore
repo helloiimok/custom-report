@@ -1,0 +1,15 @@
+target/
+logs/
+*.log
+.git/
+.idea/
+.vscode/
+uploads/
+docs/
+src/test/
+lib/*.jar
+lib/README.md
+Dockerfile
+.dockerignore
+AGENTS.md
+README.md

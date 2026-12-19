@@ -1,0 +1,46 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '03:00'
+      timezone: Asia/Shanghai
+    # 本地单 runner CI 无法承受批量依赖 PR 排队，先暂停版本更新 PR（安全更新仍会提）
+    open-pull-requests-limit: 0
+    groups:
+      backend-minor-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '03:30'
+      timezone: Asia/Shanghai
+    # 本地单 runner CI 无法承受批量依赖 PR 排队，先暂停版本更新 PR（安全更新仍会提）
+    open-pull-requests-limit: 0
+    groups:
+      frontend-minor-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:00'
+      timezone: Asia/Shanghai
+    # 本地单 runner CI 无法承受批量依赖 PR 排队，先暂停版本更新 PR（安全更新仍会提）
+    open-pull-requests-limit: 0
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:30'
+      timezone: Asia/Shanghai
+    # 本地单 runner CI 无法承受批量依赖 PR 排队，先暂停版本更新 PR（安全更新仍会提）
+    open-pull-requests-limit: 0

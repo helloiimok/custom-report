@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>cpad × custom_report 集成演示</title>
+    <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 20px; }
+        h2 { color: #666; font-size: 16px; margin-bottom: 15px; border-bottom: 2px solid #1890ff; padding-bottom: 8px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel { background: #fafafa; border-radius: 4px; padding: 15px; }
+        .panel-title { font-weight: bold; color: #333; margin-bottom: 10px; }
+        textarea { width: 100%; height: 80px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px; font-family: monospace; font-size: 11px; resize: vertical; }
+        input { padding: 6px 10px; border: 1px solid #d9d9d9; border-radius: 4px; width: 200px; }
+        select { padding: 6px 10px; border: 1px solid #d9d9d9; border-radius: 4px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; margin: 3px; font-size: 13px; }
+        .btn-primary { background: #1890ff; color: white; }
+        .btn-success { background: #52c41a; color: white; }
+        .btn-warning { background: #faad14; color: white; }
+        .btn-danger { background: #ff4d4f; color: white; }
+        .btn:disabled { background: #d9d9d9; cursor: not-allowed; }
+        .status { padding: 10px 15px; border-radius: 4px; margin: 10px 0; font-size: 12px; }
+        .status-success { background: #f6ffed; border: 1px solid #b7eb8f; color: #52c41a; }
+        .status-error { background: #fff2f0; border: 1px solid #ffccc7; color: #ff4d4f; }
+        .status-warning { background: #fffbe6; border: 1px solid #ffe58f; color: #faad14; }
+        .status-info { background: #e6f7ff; border: 1px solid #91d5ff; color: #1890ff; }
+        .token-box { background: #f6f6f6; border-radius: 4px; padding: 10px; margin: 8px 0; font-family: monospace; font-size: 11px; word-break: break-all; }
+        .token-label { font-weight: bold; color: #333; margin-bottom: 3px; font-size: 12px; }
+        .token-value { color: #1890ff; }
+        .token-expired { color: #ff4d4f; text-decoration: line-through; }
+        .flow { display: flex; align-items: center; gap: 8px; margin: 15px 0; flex-wrap: wrap; }
+        .flow-step { background: #f0f0f0; border-radius: 4px; padding: 8px 12px; font-size: 11px; }
+        .flow-step.active { background: #e6f7ff; border: 2px solid #1890ff; }
+        .flow-step.done { background: #f6ffed; border: 2px solid #52c41a; }
+        .log { background: #1e1e1e; color: #d4d4d4; border-radius: 4px; padding: 12px; font-family: monospace; font-size: 11px; max-height: 150px; overflow-y: auto; }
+        .log-ok { color: #4ec9b0; }
+        .log-err { color: #f44747; }
+        .security-badge { background: #e6f7ff; border: 1px solid #91d5ff; border-radius: 4px; padding: 12px; margin-bottom: 15px; font-size: 12px; }
+        pre { background: #1e1e1e; color: #d4d4d4; padding: 10px; border-radius: 4px; font-size: 11px; overflow-x: auto; max-height: 200px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th { background: #fafafa; padding: 8px; border: 1px solid #e8e8e8; text-align: left; }
+        td { padding: 6px 8px; border: 1px solid #e8e8e8; }
+        .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔐 cpad × custom_report 安全集成演示</h1>
+
+    <!-- 安全架构说明 -->
+    <div class="card">
+        <div class="security-badge">
+            <strong>三层安全防护：</strong><br>
+            🎫 <strong>Access Token</strong>（身份认证）→ 🎟️ <strong>Usage Token</strong>（一次性使用）→ 🔒 <strong>SM4 加密</strong>（数据保护）
+        </div>
+    </div>
+
+    <!-- 安全流程图 -->
+    <div class="card">
+        <h2>📊 安全流程</h2>
+        <div class="flow">
+            <div class="flow-step" id="s1">1. 获取 Access Token</div> →
+            <div class="flow-step" id="s2">2. 获取 Usage Token</div> →
+            <div class="flow-step" id="s3">3. SM4 加密参数</div> →
+            <div class="flow-step" id="s4">4. 发送加密请求</div> →
+            <div class="flow-step" id="s5">5. 解密响应数据</div>
+        </div>
+    </div>
+
+    <!-- 配置面板 -->
+    <div class="card">
+        <h2>⚙️ 配置</h2>
+        <div class="grid">
+            <div class="panel">
+                <div class="panel-title">🔑 Token 配置</div>
+                <div style="margin-bottom: 8px;">
+                    <label>安全配置：</label>
+                    <input type="text" id="demoUsername" value="" placeholder="平台用户名" autocomplete="username">
+                    <input type="password" id="demoPassword" value="" placeholder="平台密码" autocomplete="current-password">
+                </div>
+                <div style="margin-bottom: 8px;">
+                    <label>SM4 密钥：</label>
+                    <input type="password" id="sm4Key" value="" placeholder="运行时输入，不要写入公开代码" autocomplete="off">
+                </div>
+                <div style="margin-bottom: 8px;">
+                    <label>Access Token：</label>
+                    <input type="text" id="accessToken" value="" placeholder="点击获取" readonly style="width: 280px;">
+                    <button class="btn btn-primary" onclick="getAccessToken()">获取</button>
+                </div>
+                <div style="margin-bottom: 8px;">
+                    <label>Usage Token：</label>
+                    <input type="text" id="usageToken" value="" placeholder="点击获取" readonly style="width: 280px;">
+                    <button class="btn btn-warning" onclick="getUsageToken()" id="utBtn">获取</button>
+                </div>
+                <div class="token-box" id="tokenInfo" style="display: none;"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-title">🔧 请求选项</div>
+                <div class="checkbox-label">
+                    <input type="checkbox" id="useEncryption"> 启用 SM4 加密
+                </div>
+                <div style="margin-top:8px;color:#666;font-size:12px;">
+                    Usage Token 由服务端强制签发，每次查询或导出都会重新获取且只能消费一次。
+                    本页的加密仅用于本地界面联调，生产集成必须由第三方后端按官方 SM4/GCM 协议实现。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查询面板 -->
+    <div class="card">
+        <h2>📝 查询</h2>
+        <div class="grid">
+            <div class="panel">
+                <div class="panel-title">查询参数</div>
+                <textarea id="queryParams">{"AAR008": "360000000000"}</textarea>
+                <div style="margin-top: 8px;">
+                    <button class="btn btn-primary" onclick="executeQuery()" id="queryBtn" disabled>执行查询</button>
+                    <button class="btn btn-success" onclick="refreshToken()">刷新 Token</button>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-title">查询结果</div>
+                <div id="resultInfo" class="status status-success" style="display: none;"></div>
+                <div id="resultError" class="status status-error" style="display: none;"></div>
+                <div style="overflow-x: auto; max-height: 200px;">
+                    <table id="resultTable" style="display: none;">
+                        <thead id="rHead"></thead>
+                        <tbody id="rBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- F12 对比演示 -->
+    <div class="card">
+        <h2>🔍 F12 对比演示</h2>
+        <p style="color: #666; font-size: 12px; margin-bottom: 10px;">点击"执行查询"后，打开 F12 → Network 查看请求/响应：</p>
+        <div class="grid">
+            <div class="panel">
+                <div class="panel-title">📤 请求数据</div>
+                <pre id="f12Request">等待查询...</pre>
+            </div>
+            <div class="panel">
+                <div class="panel-title">📥 响应数据</div>
+                <pre id="f12Response">等待查询...</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- 安全对比 -->
+    <div class="card">
+        <h2>📊 安全对比</h2>
+        <table>
+            <thead>
+                <tr><th>特性</th><th>不加密</th><th>SM4 加密</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>F12 查看</strong></td><td style="color: #ff4d4f;">❌ 明文可见</td><td style="color: #52c41a;">✅ 只见密文</td></tr>
+                <tr><td><strong>网络嗅探</strong></td><td style="color: #ff4d4f;">❌ 可被截获</td><td style="color: #52c41a;">✅ 截获也无法解密</td></tr>
+                <tr><td><strong>安全级别</strong></td><td>⭐⭐</td><td>⭐⭐⭐⭐⭐</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 操作日志 -->
+    <div class="card">
+        <h2>📋 操作日志</h2>
+        <div class="log" id="log"></div>
+    </div>
+</div>
+
+<script>
+// 配置
+const CUSTOM_REPORT_URL = 'http://localhost:18089';
+// 状态
+let state = { accessToken: null };
+
+// 日志
+function log(msg, ok = true) {
+    const el = document.getElementById('log');
+    const time = new Date().toLocaleTimeString();
+    el.innerHTML += `<div><span style="color:#6a9955">[${time}]</span> <span class="${ok ? 'log-ok' : 'log-err'}">${msg}</span></div>`;
+    el.scrollTop = el.scrollHeight;
+}
+
+// SM4 加密
+function sm4Encrypt(plaintext) {
+    const sm4Key = document.getElementById('sm4Key').value;
+    if (!sm4Key) throw new Error('请先输入 SM4 密钥');
+    const key = CryptoJS.enc.Utf8.parse(sm4Key);
+    const iv = CryptoJS.enc.Utf8.parse(sm4Key);
+    return CryptoJS.AES.encrypt(plaintext, key, { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }).toString();
+}
+
+// SM4 解密
+function sm4Decrypt(ciphertext) {
+    const sm4Key = document.getElementById('sm4Key').value;
+    if (!sm4Key) throw new Error('请先输入 SM4 密钥');
+    const key = CryptoJS.enc.Utf8.parse(sm4Key);
+    const iv = CryptoJS.enc.Utf8.parse(sm4Key);
+    return CryptoJS.AES.decrypt(ciphertext, key, { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }).toString(CryptoJS.enc.Utf8);
+}
+
+// 获取 Access Token
+async function getAccessToken() {
+    log('获取 Access Token...');
+    try {
+        const resp = await fetch(`${CUSTOM_REPORT_URL}/api/embed-tokens`, {
+            headers: { 'Authorization': `Bearer ${await getAdminToken()}` }
+        });
+        const data = await resp.json();
+        if (data.code === 0 && data.data?.records) {
+            const token = data.data.records.find(t => !t.revoked);
+            if (token) {
+                state.accessToken = token.token;
+                document.getElementById('accessToken').value = token.token;
+                document.getElementById('queryBtn').disabled = false;
+                log('Access Token: ' + token.token.substring(0, 6) + '…');
+                document.getElementById('s1').className = 'flow-step done';
+            }
+        }
+    } catch (e) { log('获取失败: ' + e.message, false); }
+}
+
+// 获取 Admin Token
+async function getAdminToken() {
+    const username = document.getElementById('demoUsername').value.trim();
+    const password = document.getElementById('demoPassword').value;
+    if (!username || !password) throw new Error('请先输入平台用户名和密码');
+    const resp = await fetch(`${CUSTOM_REPORT_URL}/api/auth/login`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    });
+    const data = await resp.json();
+    if (data.code !== 0 || !data.data?.token) {
+        throw new Error(data.message || '平台登录失败');
+    }
+    return data.data.token;
+}
+
+// 获取 Usage Token
+async function getUsageToken() {
+    return issueUsageToken();
+}
+
+async function issueUsageToken() {
+    if (!state.accessToken) throw new Error('请先获取 Access Token');
+    const infoResp = await fetch(`${CUSTOM_REPORT_URL}/api/embed/${state.accessToken}/info`);
+    const info = await infoResp.json();
+    if (info.code !== 0) throw new Error(info.message || '无法读取嵌入目标');
+    const resp = await fetch(`${CUSTOM_REPORT_URL}/api/embed-tokens/usage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken: state.accessToken, reportId: info.data.reportId })
+    });
+    const data = await resp.json();
+    if (data.code !== 0 || !data.data.usageToken) {
+        throw new Error(data.message || 'Usage Token 签发失败');
+    }
+    document.getElementById('usageToken').value = data.data.usageToken;
+    document.getElementById('tokenInfo').innerHTML = `
+        <div class="token-label">Usage Token 信息：</div>
+        <div>有效期: ${data.data.expiresAt || 'N/A'}</div>
+        <div>环境: ${data.data.env}</div>
+    `;
+    document.getElementById('tokenInfo').style.display = 'block';
+    document.getElementById('s2').className = 'flow-step done';
+    return data.data.usageToken;
+}
+
+// 刷新 Token
+async function refreshToken() {
+    document.getElementById('usageToken').value = '';
+    document.getElementById('tokenInfo').style.display = 'none';
+    await getUsageToken();
+}
+
+// 执行查询
+async function executeQuery() {
+    const useEncryption = document.getElementById('useEncryption').checked;
+    const queryParams = document.getElementById('queryParams').value;
+
+    log('执行查询... 加密=' + useEncryption);
+
+    document.getElementById('resultInfo').style.display = 'none';
+    document.getElementById('resultError').style.display = 'none';
+    document.getElementById('resultTable').style.display = 'none';
+
+    try {
+        const usageToken = await issueUsageToken();
+        let headers = { 'Content-Type': 'application/json', 'X-Usage-Token': usageToken };
+        let body;
+
+        if (useEncryption) {
+            const encrypted = sm4Encrypt(queryParams);
+            body = JSON.stringify({ encrypted });
+            headers['X-Encrypted'] = 'true';
+            log('SM4 加密参数: ' + encrypted.substring(0, 30) + '...');
+            document.getElementById('s3').className = 'flow-step done';
+        } else {
+            body = JSON.stringify({ params: JSON.parse(queryParams) });
+        }
+
+        // 记录请求
+        document.getElementById('f12Request').textContent = JSON.stringify({
+            url: `${CUSTOM_REPORT_URL}/api/embed/${state.accessToken}/data`,
+            headers, body: JSON.parse(body)
+        }, null, 2);
+
+        const resp = await fetch(`${CUSTOM_REPORT_URL}/api/embed/${state.accessToken}/data`, {
+            method: 'POST', headers, body
+        });
+        const data = await resp.json();
+
+        // 记录响应
+        document.getElementById('f12Response').textContent = JSON.stringify(data, null, 2).substring(0, 500);
+
+        if (data.code === 0) {
+            let result = data.data;
+            if (useEncryption && result?.encrypted) {
+                const decrypted = sm4Decrypt(result.encrypted);
+                result = JSON.parse(decrypted);
+                log('SM4 解密响应成功');
+                document.getElementById('s5').className = 'flow-step done';
+            }
+
+            const rows = result?.rows || [];
+            const cols = result?.columns || [];
+            document.getElementById('resultInfo').textContent = `✅ 查询成功，共 ${rows.length} 条记录`;
+            document.getElementById('resultInfo').style.display = 'block';
+
+            if (rows.length > 0) {
+                document.getElementById('rHead').innerHTML = '<tr>' + cols.map(c => `<th>${c.label || c.name || ''}</th>`).join('') + '</tr>';
+                document.getElementById('rBody').innerHTML = rows.slice(0, 5).map(r => '<tr>' + r.map(c => `<td>${c || ''}</td>`).join('') + '</tr>').join('');
+                document.getElementById('resultTable').style.display = 'table';
+            }
+            log('查询成功，' + rows.length + ' 条记录');
+            document.getElementById('s4').className = 'flow-step done';
+        } else {
+            document.getElementById('resultError').textContent = '❌ ' + data.message;
+            document.getElementById('resultError').style.display = 'block';
+            log('查询失败: ' + data.message, false);
+        }
+    } catch (e) {
+        document.getElementById('resultError').textContent = '❌ ' + e.message;
+        document.getElementById('resultError').style.display = 'block';
+        log('查询失败: ' + e.message, false);
+    }
+}
+
+// 初始化
+log('演示已启动，请先点击"获取"获取 Access Token');
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": [
+      "ES2020",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "tsBuildInfoFile": "./_artifacts/cache/tsconfig.tsbuildinfo",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ],
+      "@/api/schedule": [
+        "src/api/community/schedule.ts"
+      ],
+      "@/api/mask": [
+        "src/api/community/mask.ts"
+      ],
+      "@/api/publish": [
+        "src/api/community/publish.ts"
+      ],
+      "@/api/dataCollection": [
+        "src/api/community/dataCollection.ts"
+      ],
+      "@/api/admin": [
+        "src/api/community/admin.ts"
+      ],
+      "@/api/screen": [
+        "src/api/community/screen.ts"
+      ],
+      "@/stores/menus": [
+        "src/stores/community/menus.ts"
+      ],
+      "@/views/VersionDialog.vue": [
+        "src/views/community/VersionDialog.vue"
+      ],
+      "@/components/ExcelTemplateDialog.vue": [
+        "src/components/community/ExcelTemplateDialog.vue"
+      ],
+      "@/components/DesignerDialog.vue": [
+        "src/components/community/DesignerDialog.vue"
+      ],
+      "@/components/ShareDialog.vue": [
+        "src/components/community/ShareDialog.vue"
+      ],
+      "@/views/SubscriptionDialog.vue": [
+        "src/views/community/SubscriptionDialog.vue"
+      ],
+      "@/views/AlertRuleDialog.vue": [
+        "src/views/community/AlertRuleDialog.vue"
+      ]
+    },
+    "types": [
+      "node",
+      "element-plus/global"
+    ]
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue"
+  ],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
+}

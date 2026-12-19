@@ -1,0 +1,110 @@
+spring:
+  profiles:
+    # 安全默认：忘记设置 SPRING_PROFILES_ACTIVE 时仍按生产约束运行。
+    # 本地开发必须显式设置 SPRING_PROFILES_ACTIVE=dev。
+    default: prod
+  application:
+    name: custom-report-backend
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # 大屏支持上传视频素材，默认 1MB 会直接拒收
+      max-file-size: 200MB
+      max-request-size: 210MB
+  autoconfigure:
+    exclude:
+      - com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceAutoConfigure
+
+server:
+  port: 18089
+  servlet:
+    context-path: /
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      # 健康详情只允许在受控诊断环境中显式开启，普通探针不得暴露连接信息。
+      show-details: never
+      show-components: never
+      group:
+        readiness:
+          include: dbHealth,diskHealth
+        liveness:
+          include: ping
+  health:
+    # 邮件是可选交付能力，SMTP 故障不应让核心 API 被编排系统整体摘除。
+    mail:
+      enabled: false
+
+spring.datasource:
+  url: ${DB_URL:jdbc:postgresql://127.0.0.1:54322/custom_report}
+  username: ${DB_USERNAME:pdf_ai}
+  password: ${DB_PASSWORD}
+  driver-class-name: org.postgresql.Driver
+  hikari:
+    maximum-pool-size: 10
+    minimum-idle: 2
+    pool-name: CustomReportHikariCP
+
+spring.flyway:
+  # production uses PostgreSQL; Oracle migrations are opt-in through application-oracle.yml.
+  locations: classpath:db/migration/postgresql
+  baseline-on-migrate: true
+  validate-on-migrate: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  expire-minutes: 480
+  header: Authorization
+  prefix: "Bearer "
+
+crypto:
+  secret: ${CRYPTO_SECRET}
+  key-id: ${CRYPTO_KEY_ID:primary}
+  previous-secrets: ${CRYPTO_PREVIOUS_SECRETS:}
+  previous-key-ids: ${CRYPTO_PREVIOUS_KEY_IDS:}
+
+encryption:
+  sm4:
+    enabled: ${SM4_ENABLED:false}
+    key: ${ENCRYPTION_SM4_KEY:}
+
+embed:
+  sign-secret: ${EMBED_SIGN_SECRET}
+  sign-ttl-seconds: ${EMBED_SIGN_TTL_SECONDS:60}
+
+openapi:
+  token-expire-minutes: 120
+
+security:
+  # 仅这些代理地址/网段发来的 X-Forwarded-For / X-Real-IP 会被采信。
+  trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1,::1}
+  rate-limit:
+    # 登录防暴力破解阈值；仅测试环境可按需提高，生产默认保持 5 次/分钟/IP。
+    login-per-minute: ${LOGIN_RATE_LIMIT_PER_MINUTE:5}
+
+app:
+  tenant:
+    mode: ${TENANT_MODE:PLATFORM}
+    default-code: ${TENANT_DEFAULT_CODE:default}
+  upload:
+    dir: ./uploads
+  geo:
+    dir: ${APP_GEO_DIR:./geo-data}
+  data-collection:
+    # 采集历史表所在主库的数据源 ID。留空则自动识别（与应用自身连接串比对，
+    # 再退回「连接串含 /custom_report」的旧推断）。库名与 custom_report 不同、
+    # 或主库是 Oracle 时，必须显式配置本项。
+    main-datasource-id: ${DC_MAIN_DATASOURCE_ID:}
+
+logging:
+  level:
+    root: INFO
+    com.customreport: DEBUG

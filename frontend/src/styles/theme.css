@@ -1,0 +1,104 @@
+/*
+ * Copyright (C) 2026 CustomReport Authors
+ * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+ *
+ * 全局主题层：统一定义设计变量，所有页面从这里取色。
+ *
+ * 主色沿用 Element Plus 默认蓝 #409eff —— 组件库默认色阶无需重算，
+ * 风险最低。历史上各页面散落的 #1890ff（Ant 蓝）、#1565c0/#0d47a1
+ * （Material 蓝）已收编到 var(--el-color-primary)，后续新增样式
+ * 请直接引用下面的 CSS 变量，不要再写死色值。
+ */
+:root {
+  /* ---- 主色（Element Plus 变量显式声明，便于日后整体换色） ---- */
+  --el-color-primary: #409eff;
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
+
+  /* ---- 项目自有设计变量（新增样式请优先用这些） ---- */
+  --cr-primary: var(--el-color-primary);
+  --cr-primary-light: var(--el-color-primary-light-9);
+  --cr-success: var(--el-color-success);
+  --cr-warning: var(--el-color-warning);
+  --cr-danger: var(--el-color-danger);
+  --cr-info: var(--el-color-info);
+  --cr-text-primary: var(--el-text-color-primary);
+  --cr-text-secondary: var(--el-text-color-regular);
+  --cr-text-muted: var(--el-text-color-secondary);
+  --cr-border: var(--el-border-color);
+  --cr-border-light: var(--el-border-color-lighter);
+  --cr-bg-page: var(--el-bg-color-page);
+  --cr-radius: var(--el-border-radius-base);
+}
+
+/* ---- 全站表格质感 ----
+   斑马纹 + 悬浮行高亮 + 表头灰底，所有 el-table 统一生效，页面无需各自配置。
+   stripe 属性照常可用；未开启 stripe 的表格也会获得表头与悬浮效果。 */
+.el-table th.el-table__cell {
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-regular);
+  font-weight: 600;
+}
+.el-table td.el-table__cell,
+.el-table th.el-table__cell.is-leaf { border-bottom: 1px solid var(--el-border-color-lighter); }
+.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell {
+  background: var(--el-color-primary-light-9);
+}
+.el-table .el-table__row--striped td.el-table__cell {
+  background: var(--el-fill-color-lighter);
+}
+.el-table .el-table__row--striped:hover > td.el-table__cell {
+  background: var(--el-color-primary-light-9);
+}
+
+/* ---- 卡片与弹窗质感 ----
+   统一圆角与更柔和的阴影层次；卡片悬浮时轻微上浮。 */
+.el-card {
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.22s ease, transform 0.22s ease;
+}
+.el-card.is-hover-shadow:hover,
+.el-card[shadow="hover"]:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.09), 0 2px 6px rgba(0, 0, 0, 0.05);
+  transform: translateY(-2px);
+}
+.el-dialog {
+  border-radius: 10px;
+}
+.el-button { border-radius: 6px; }
+.el-button--small { border-radius: 5px; }
+.el-input__wrapper { border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .el-card { transition: none; }
+  .el-card.is-hover-shadow:hover,
+  .el-card[shadow="hover"]:hover { transform: none; }
+}
+
+/* ---- 页面骨架感：标题分级 + 卡片头分隔 ---- */
+.el-card__header {
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  padding: 14px 20px;
+  font-weight: 600;
+}
+h2, h3 { letter-spacing: -0.3px; }
+
+/* ---- 弹窗遮罩加深，弹窗更有「浮起」感 ---- */
+.el-overlay { background-color: rgba(0, 0, 0, 0.5); }
+
+/* ---- 表格容器内的分页条统一右置留白 ---- */
+.el-pagination { --el-pagination-button-disabled-bg-color: transparent; }
+
+/* ---- 加载与空状态观感 ---- */
+/* 骨架屏呼吸节奏放缓，更接近内容感 */
+.el-skeleton.is-animated .el-skeleton__item {
+  animation-duration: 1.6s;
+}
+/* 空状态图片默认尺寸略小，不喧宾夺主 */
+.el-empty { padding: 32px 0; }
+.el-empty__description { margin-top: 8px; }

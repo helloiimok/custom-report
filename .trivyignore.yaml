@@ -1,0 +1,11 @@
+vulnerabilities:
+  - id: CVE-2026-47884
+    purls:
+      - pkg:maven/org.springframework/spring-webmvc
+    expired_at: 2026-12-31
+    statement: XsltView is not used; revisit when Spring Framework 7.x is adopted by Spring Boot.
+  - id: CVE-2026-47890
+    purls:
+      - pkg:maven/org.springframework/spring-webmvc
+    expired_at: 2026-12-31
+    statement: SSE and fragment rendering are not used; revisit when Spring Framework 7.x is adopted by Spring Boot.

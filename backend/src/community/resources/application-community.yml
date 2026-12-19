@@ -1,0 +1,37 @@
+# community 渠道专用配置（仅在 community 构建产物中存在，且需 spring.profiles.active 含 community 才生效）
+# 覆盖基础 application.yml 的 Flyway 位置：只加载独立派生的社区初始化基线，
+# 不加载历史 db/migration/postgresql（避免历史 V1 与社区基线同版本双命中）。
+spring:
+  flyway:
+    locations: classpath:db/migration/community/postgresql
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+app:
+  tenant:
+    mode: SINGLE
+    default-code: default
+
+---
+# Oracle 11g 元数据库覆盖（社区产物不打包完整版 application-oracle.yml）。
+# 启动 profile 必须同时包含 community 与 oracle，例如 prod,oracle,community；
+# Flyway 沿用项目 Oracle 运维约定关闭，社区迁移由 sqlplus 顺序应用。
+spring:
+  config:
+    activate:
+      on-profile: oracle
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+    url: ${ORACLE_DB_URL:jdbc:oracle:thin:@127.0.0.1:1521:oracledb}
+    username: ${ORACLE_DB_USERNAME:custom_report}
+    password: ${ORACLE_DB_PASSWORD}
+  flyway:
+    enabled: false
+
+mybatis-plus:
+  configuration:
+    # Oracle 11g 不接受 JDBC OTHER(1111) 类型的 NULL 绑定。
+    jdbc-type-for-null: 'NULL'
+
+app:
+  db-dialect: oracle

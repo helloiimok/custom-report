@@ -1,0 +1,48 @@
+# syntax=docker/dockerfile:1
+
+# 社区镜像专用 Dockerfile：构建上下文必须是仓库根目录，
+# 以便 Maven community profile 读取 ../release/community-release.yml。
+# builder 阶段固定构建平台：Maven 产出的是与架构无关的 JAR，
+# 若跟随目标平台会在 arm64 下于 QEMU 中运行，极易超时或 OOM。
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS builder
+WORKDIR /workspace/backend
+
+ARG BUILD_VERSION=dev
+ARG VCS_REF=unknown
+ARG SOURCE_URL=https://github.com/helloiimok/custom-report
+
+COPY backend/docker/maven-settings.xml /root/.m2/settings.xml
+COPY backend/pom.xml .
+COPY backend/src ./src
+COPY backend/lib ./lib
+COPY release/community-release.yml /workspace/release/community-release.yml
+
+RUN --mount=type=cache,target=/root/.m2/repository \
+    mvn -B -q -Dmaven.wagon.http.retryHandler.count=3 package -DskipTests -Pcommunity
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+ARG BUILD_VERSION=dev
+ARG VCS_REF=unknown
+ARG SOURCE_URL=https://github.com/helloiimok/custom-report
+
+RUN set -eux; \
+    sed -i 's#https\?://dl-cdn.alpinelinux.org#https://mirrors.aliyun.com#g' /etc/apk/repositories; \
+    apk upgrade --no-cache
+
+LABEL org.opencontainers.image.title="CustomReport Community" \
+      org.opencontainers.image.description="Dynamic report platform community backend" \
+      org.opencontainers.image.version="${BUILD_VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.source="${SOURCE_URL}" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
+
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=builder /workspace/backend/target/*.jar app.jar
+COPY backend/geo-data ./geo-data
+RUN mkdir -p /app/uploads && chown -R app:app /app/uploads
+
+USER app
+EXPOSE 18089
+ENTRYPOINT ["sh", "-c", "exec java ${JAVA_OPTS:--Xms256m -Xmx1024m} -jar app.jar"]

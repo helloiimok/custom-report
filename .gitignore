@@ -1,0 +1,172 @@
+# ===== Java / Maven =====
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/
+mvnw
+mvnw.cmd
+HELP.md
+
+# ===== Spring Boot =====
+application-local.yml
+application-local.properties
+*.log
+
+# ===== Node / Vue =====
+node_modules/
+dist/
+dist-ssr/
+.npm
+.yarn
+.pnpm-store/
+*.local
+
+# ===== IDE =====
+.idea/
+.vscode/
+.trae/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.settings/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
+
+# ===== 临时 =====
+*.tmp
+*.bak
+*.swp
+*~
+__pycache__/
+*.py[cod]
+
+# ===== 密钥 / 环境 =====
+.env
+.env.local
+.env.*.local
+# 备份/临时变体，如 .env.bak-2026-12-08（含真实口令，绝不入库）
+.env.bak*
+.env.*.bak*
+secrets/
+*.pem
+*.key
+
+.token
+.access
+.app_key
+.app_secret
+.app_id
+.report_id
+.test_export.xlsx
+
+# ===== 本地运行产物 (mvn / vite) =====
+backend/app.log
+backend/app.err
+backend/app.pid
+frontend/vite.err
+frontend/vite.pid
+frontend/vite.config.d.ts
+frontend/vite.config.js
+frontend/auto-imports.d.ts
+frontend/components.d.ts
+frontend/tsconfig.tsbuildinfo
+frontend/tsconfig.node.tsbuildinfo
+frontend/vite.out
+
+# ===== 本地开发临时文件 =====
+backend/startup-*.log.err
+backend/src/main/java/Cleanup.java
+backend/src/main/resources/rebel.xml
+test_extract.ts
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Build
+backend/target/
+frontend/dist/
+# 前端构建产物摘要（CI 生成并用于校验复用产物完整性，不入库）
+frontend/dist.sha256
+backend/.vite/
+
+# Screenshots
+screenshots/
+smoke_screenshots/
+.playwright-mcp/
+
+# Test tools
+test-playwright/
+frontend/test-results/
+frontend/playwright-report/
+frontend/.playwright/
+backend/scratch/
+
+# Temp debug controllers
+*DebugDictController.java
+
+# Exported files
+backend/export/*.xlsx
+backend/export/*.pdf
+backend/uploads/
+
+# Root-level local test artifacts
+/*.png
+/*.xlsx
+/*.pdf
+/test_token.txt
+/_artifacts/
+
+# CodeBuddy local config (not shared)
+.codebuddy/
+
+# Mimosa local workflow state (not shared)
+.mimosa/
+
+# Claude Code local settings (not shared)
+.claude/settings.local.json
+
+# Local AI workflow files (not shared)
+.claude/commands/opsx/
+.claude/skills/openspec-*/
+.opencode/
+
+# Generated database migration conversions and local helpers
+# Flyway migrations under postgresql/ and oracle11g/ are release artifacts and must be tracked.
+tools/db_migration/
+_CONVERSION_REPORT.txt
+
+# 商业授权密钥与授权文件：绝不允许入库
+# 私钥泄露 = 全部商业授权失效
+*.pem
+private.pem
+license.key
+*.key.pem
+# 私钥备份/变体，如 license.key.bak-2026-12-08（*.key 匹配不到这个形态）
+*.key.bak*
+*.key.bak-*
+license.key.*
+# 注意：public.key 是公钥，可以随代码发布，不要忽略
+!public.key
+.run-backend.sh
+.run-frontend.sh
+
+# 二维码打印模板示例：仅保留模板与扫码脚本，渲染结果本地生成
+demo/qr-code-example/**/*.pdf
+demo/qr-code-example/**/*.png
+demo/qr-code-example/preview.html
+demo/qr-code-example/.build/
+demo/qr-code-example/.pdfout/

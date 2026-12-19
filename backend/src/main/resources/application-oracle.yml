@@ -1,0 +1,21 @@
+# Oracle 元数据库 profile（P5 切换验证，2026-08-22）
+# 激活方式：--spring.profiles.active=dev,oracle（oracle 后加载，覆盖 datasource）
+# 说明：
+#  - schema 已由 tools/db_migration 迁移脚本直建（47 表/41 序列/41 触发器）
+#  - Flyway 本轮禁用；正式切换建议 baseline-on-migrate=true + baseline-version=45（见知识库方案）
+spring:
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+    url: jdbc:oracle:thin:@127.0.0.1:1521:oracledb
+    username: custom_report
+    password: ${ORACLE_DB_PASSWORD}
+  flyway:
+    enabled: false
+mybatis-plus:
+  configuration:
+    # Oracle 11g 不接受 JDBC OTHER(1111) 类型的 NULL 绑定；
+    # LambdaUpdateWrapper.set(field, null) 等场景必须显式按 NULL 绑定。
+    jdbc-type-for-null: 'NULL'
+app:
+  # MyBatis SQL 方言改写（Oracle 11g：LIMIT→ROWNUM；PG 下不生效）
+  db-dialect: oracle

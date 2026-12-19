@@ -1,0 +1,5 @@
+# Oracle JDBC 驱动属于 Oracle 专有许可，不可再分发，绝不能进版本库。
+# 只保留本说明文件，目录本身需要在仓库里存在（Dockerfile 会 COPY 它）。
+*
+!.gitignore
+!README.md

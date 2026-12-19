@@ -1,0 +1,21 @@
+/*
+ * Copyright (C) 2026 CustomReport Authors
+ * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+ */
+
+/*
+ * 系统开启「减少动效」时，把装饰类动画和过渡压到不可感知：
+ * 动画只保留一帧最终态（iteration-count: 1 + 极短时长），过渡近似瞬时。
+ * 不能用 animation: none —— 扫描线/流光停在起始位置会露出空白，
+ * 保留最终态才有画面。
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

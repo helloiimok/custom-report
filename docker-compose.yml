@@ -1,0 +1,119 @@
+services:
+  # ── PostgreSQL ──
+  postgres:
+    image: postgres:16-alpine
+    container_name: custom-report-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: custom_report
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?请设置 DB_PASSWORD 环境变量}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    ports:
+      - "${DB_BIND:-127.0.0.1}:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      app-network:
+        ipv4_address: ${POSTGRES_IP:-172.30.0.4}
+
+  # ── Spring Boot 后端 ──
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ${BACKEND_IMAGE:-custom-report-backend:local}
+    container_name: custom-report-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # 定时任务按 JVM 默认时区计算 cron 触发时间，不设置会按 UTC 跑。
+      TZ: ${TZ:-Asia/Shanghai}
+      # 限制 JVM 堆，避免异步导出把整台机器内存吃满。
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx1024m}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/custom_report
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?请设置 DB_PASSWORD 环境变量}
+      JWT_SECRET: ${JWT_SECRET:?请设置 JWT_SECRET 环境变量}
+      CRYPTO_SECRET: ${CRYPTO_SECRET:?请设置 CRYPTO_SECRET 环境变量}
+      EMBED_SIGN_SECRET: ${EMBED_SIGN_SECRET:?请设置 EMBED_SIGN_SECRET 环境变量}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:80}
+      # 后端只信任专用 Nginx 网段；直连后端时伪造转发头不会改变客户端 IP。
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.30.0.3/32}
+      # 商业授权：默认强制校验，未授权时商业功能不可用。
+      # 把 license.key 挂载进容器并把 LICENSE_FILE 指向它即可解锁。
+      LICENSE_ENFORCE: ${LICENSE_ENFORCE:-true}
+      LICENSE_FILE: ${LICENSE_FILE:-classpath:license.key}
+      LICENSE_PUBLIC_KEY: ${LICENSE_PUBLIC_KEY:-}
+      # 部署级租户模式：SINGLE（单租户）或 PLATFORM（平台多租户）。
+      TENANT_MODE: ${TENANT_MODE:-PLATFORM}
+      TENANT_DEFAULT_CODE: ${TENANT_DEFAULT_CODE:-default}
+      # 通用接口限流（次/分钟/路径前 3 段）。默认 60 保持防刷能力；
+      # e2e、压测等场景可临时抬高，避免用例被自己的流量挡成 429。
+      SECURITY_RATE_LIMIT_DEFAULT_PER_MINUTE: ${SECURITY_RATE_LIMIT_DEFAULT_PER_MINUTE:-60}
+    ports:
+      - "127.0.0.1:18089:18089"
+    volumes:
+      # 授权文件目录（可选）。容器内路径与 LICENSE_FILE 对应。
+      - ./license:/app/license:ro
+      # 上传文件（打印模板 xlsx 等）。命名卷会继承镜像里 /app/uploads 的属主，
+      # 换成宿主目录挂载需要自己保证 app 用户可写。
+      - uploads:/app/uploads
+    networks:
+      app-network:
+        ipv4_address: ${BACKEND_IP:-172.30.0.2}
+
+  # ── Nginx 前端 + 反向代理 ──
+  nginx:
+    image: nginx:alpine
+    container_name: custom-report-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-backend:18089}
+      SERVER_NAME: ${SERVER_NAME:-_}
+      # 内网演示可设为 false，让 80 端口直接提供页面，免去证书配置。
+      NGINX_ENABLE_HTTPS: ${NGINX_ENABLE_HTTPS:-true}
+      NGINX_SSL_CERTIFICATE: ${NGINX_SSL_CERTIFICATE:-/etc/nginx/ssl/fullchain.pem}
+      NGINX_SSL_CERTIFICATE_KEY: ${NGINX_SSL_CERTIFICATE_KEY:-/etc/nginx/ssl/privkey.pem}
+      # CSP frame-ancestors 的额外来源；多个 origin 用空格分隔。
+      ALLOWED_EMBED_ORIGINS: ${ALLOWED_EMBED_ORIGINS:-}
+      # 只替换部署变量，保留 $host、$request_uri 等 Nginx 运行时变量。
+      NGINX_ENVSUBST_FILTER: ^(BACKEND_UPSTREAM|SERVER_NAME|NGINX_ENABLE_HTTPS|NGINX_SSL_CERTIFICATE|NGINX_SSL_CERTIFICATE_KEY|ALLOWED_EMBED_ORIGINS)$$
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/entrypoint:/docker-entrypoint.d:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      app-network:
+        ipv4_address: ${NGINX_IP:-172.30.0.3}
+
+volumes:
+  pg-data:
+    driver: local
+  uploads:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${APP_NETWORK_SUBNET:-172.30.0.0/24}

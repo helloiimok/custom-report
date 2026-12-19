@@ -1,0 +1,167 @@
+# 社区版发布渠道清单
+# 该文件是构建与发布边界的声明，不代表尚未完成的后端模块裁剪已经实现。
+channel: community
+version_tag_pattern: community-v*.*.*
+image_suffix: -community
+
+community:
+  backend_modules:
+    - cache
+    - category
+    - cellstyle
+    - chart
+    - columndict
+    - composite
+    - dashboard
+    - datasource
+    - dataset
+    - dict
+    - dynamicdict
+    - executionlog
+    - exporttask
+    - favorite
+    - headerconfig
+    - menu
+    - message
+    - report
+  backend_paths:
+  frontend_routes:
+    - /home
+    - /my-reports
+    - /dashboards
+    - /dashboards/new
+    - /dashboards/edit/:id
+    - /dashboards/view/:id
+    - /messages
+    - /datasets
+    - /datasources
+    - /reports
+    - /reports/execute/:id
+    - /categories
+    - /metrics
+    - /sql-builder
+    - /execution-logs
+    - /export-tasks
+    - /cache-admin
+    - /audit-logs
+    - /dicts
+    - /dynamic-dicts
+    - /admin/menus
+    - /admin/access
+  menu_codes:
+    - home
+    - my-reports
+    - dashboards
+    - messages
+    - datasets
+    - datasources
+    - reports
+    - categories
+    - metrics
+    - sql-builder
+    - execution-logs
+    - export-tasks
+    - cache-admin
+    - audit-logs
+    - dicts
+    - dynamic-dicts
+    - admin-menus
+    - admin-access
+
+shared:
+  backend_modules:
+    - auth
+    - audit
+    - license
+    - permission
+    - security
+    - user
+  backend_paths:
+
+extended:
+  backend_modules:
+    - ai
+    - alert
+    - approval
+    - datacollection
+    - embed
+    - exceltemplate
+    - geo
+    - identity
+    - integration
+    - leave
+    - lineage
+    - mask
+    - notify
+    - printtemplate
+    - publish
+    - reportdesigner
+    - schedule
+    - screen
+    - subscription
+    - tenant
+    - version
+  backend_paths:
+    - backend/src/main/java/com/customreport/module/integration/OpenApiController.java
+    - backend/src/main/java/com/customreport/module/integration/IntegrationAppController.java
+    - backend/src/main/java/com/customreport/module/integration/IntegrationAppService.java
+    - backend/src/main/java/com/customreport/module/integration/OpenApiAuthFilter.java
+  frontend_routes:
+    - /ai-assistant
+    - /alert-rules
+    - /approvals
+    - /data-collections
+    - /embed-tokens
+    - /integration
+    - /leave-requests
+    - /lineage
+    - /print-templates
+    - /schedules
+    - /screens
+    - /subscriptions
+    - /admin/identity
+    - /admin/tenants
+
+database:
+  shared_locations:
+    - classpath:db/migration/postgresql
+    - classpath:db/migration/oracle11g
+  community_migrations:
+    - report
+    - datasource
+    - dataset
+    - dashboard
+    - category
+    - executionlog
+    - exporttask
+    - dynamicdict
+    - menu
+    - audit
+  extended_migrations:
+    - report-version
+    - schedule
+    - subscription
+    - alert
+    - embed
+    - integration-app
+    - mask
+    - lineage
+    - printtemplate
+    - exceltemplate
+    - publish
+    - tenant
+    - identity
+    - datacollection
+    - approval
+    - screen
+
+release:
+  public: true
+  requires_sbom: true
+  requires_signature: true
+  requires_artifact_scan: true
+  supported_database_modes:
+    - postgresql
+    - oracle11g
+  supported_upgrade_path:
+    - community-to-community

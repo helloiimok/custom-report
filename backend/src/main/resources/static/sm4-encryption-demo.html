@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SM4 加密验证演示</title>
+    <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 20px; }
+        h2 { color: #666; font-size: 16px; margin-bottom: 15px; border-bottom: 2px solid #1890ff; padding-bottom: 8px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel { background: #fafafa; border-radius: 4px; padding: 15px; }
+        .panel-title { font-weight: bold; color: #333; margin-bottom: 10px; }
+        textarea { width: 100%; height: 100px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 10px; font-family: monospace; font-size: 12px; resize: vertical; }
+        .arrow { text-align: center; padding: 20px; font-size: 24px; color: #1890ff; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        .btn-primary { background: #1890ff; color: white; }
+        .btn-success { background: #52c41a; color: white; }
+        .btn-warning { background: #faad14; color: white; }
+        .result { background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 4px; padding: 10px; margin-top: 10px; font-size: 12px; }
+        .error { background: #fff2f0; border: 1px solid #ffccc7; border-radius: 4px; padding: 10px; margin-top: 10px; font-size: 12px; }
+        .flow { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 20px 0; }
+        .flow-step { background: #e6f7ff; border: 2px solid #1890ff; border-radius: 4px; padding: 10px 15px; text-align: center; min-width: 120px; }
+        .flow-arrow { font-size: 20px; color: #1890ff; }
+        .security-badge { background: #e6f7ff; border: 1px solid #91d5ff; border-radius: 4px; padding: 15px; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { background: #fafafa; padding: 8px; border: 1px solid #e8e8e8; text-align: left; }
+        td { padding: 8px; border: 1px solid #e8e8e8; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔐 SM4 加密验证演示</h1>
+
+    <!-- 安全说明 -->
+    <div class="card">
+        <div class="security-badge">
+            <strong>安全特性：</strong><br>
+            • <strong>SM4 加密</strong>：请求/响应数据加密，F12 只能看到密文<br>
+            • <strong>双令牌机制</strong>：Access Token（身份） + Usage Token（一次性）<br>
+            • <strong>联调边界</strong>：本页算法仅用于本地界面验证，生产集成必须由第三方后端按官方 SM4/GCM 协议实现
+        </div>
+    </div>
+
+    <!-- 加密流程图 -->
+    <div class="card">
+        <h2>📊 加密流程</h2>
+        <div class="flow">
+            <div class="flow-step">前端明文<br>{AAR008: "360000000000"}</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background: #fff7e6; border-color: #faad14;">SM4 加密</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">密文传输<br>"a1b2c3d4e5f6..."</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="background: #fff7e6; border-color: #faad14;">SM4 解密</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">后端明文<br>{AAR008: "360000000000"}</div>
+        </div>
+    </div>
+
+    <!-- SM4 加密/解密测试 -->
+    <div class="card">
+        <h2>🔧 SM4 加密/解密测试</h2>
+        <div class="grid">
+            <div class="panel">
+                <div class="panel-title">📝 明文输入</div>
+                <textarea id="plaintext" placeholder="输入要加密的 JSON 参数...">{"params": {"AAR008": "360000000000", "AAC001": ""}}</textarea>
+                <br>
+                <button class="btn btn-primary" onclick="encryptData()">加密</button>
+                <button class="btn btn-warning" onclick="clearAll()">清空</button>
+            </div>
+            <div class="panel">
+                <div class="panel-title">🔒 密文输出</div>
+                <textarea id="ciphertext" readonly placeholder="加密后的密文..."></textarea>
+                <br>
+                <button class="btn btn-success" onclick="decryptData()">解密</button>
+            </div>
+        </div>
+        <div id="encryptResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- API 测试 -->
+    <div class="card">
+        <h2>🚀 API 加密查询测试</h2>
+        <div class="grid">
+            <div class="panel">
+                <div class="panel-title">⚙️ 配置</div>
+                <div style="margin-bottom: 10px;">
+                    <label>Access Token：</label>
+                    <input type="text" id="accessToken" value="" placeholder="请输入嵌入 Access Token" style="width: 100%; padding: 6px; border: 1px solid #d9d9d9; border-radius: 4px;">
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label>SM4 密钥：</label>
+                    <input type="password" id="sm4Key" value="" placeholder="运行时输入，不要写入公开代码" autocomplete="off" style="width: 100%; padding: 6px; border: 1px solid #d9d9d9; border-radius: 4px;">
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label>报表 ID：</label>
+                    <input type="number" id="reportId" value="41" style="width: 100px; padding: 6px; border: 1px solid #d9d9d9; border-radius: 4px;">
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label>
+                        <input type="checkbox" id="useEncryption" checked> 启用 SM4 加密
+                    </label>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-title">📝 查询参数</div>
+                <textarea id="queryParams" placeholder="输入查询参数 JSON...">{"AAR008": "360000000000"}</textarea>
+            </div>
+        </div>
+        <div style="margin-top: 15px;">
+            <button class="btn btn-primary" onclick="executeQuery()">执行查询</button>
+            <button class="btn btn-warning" onclick="resetApiTest()">重置</button>
+        </div>
+        <div id="apiResult" class="result" style="display: none;"></div>
+        <div id="apiError" class="error" style="display: none;"></div>
+    </div>
+
+    <!-- 加密对比展示 -->
+    <div class="card">
+        <h2>📊 加密效果对比</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>特性</th>
+                    <th>不加密</th>
+                    <th>SM4 加密</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>F12 查看</strong></td>
+                    <td style="color: #ff4d4f;">❌ 明文可见</td>
+                    <td style="color: #52c41a;">✅ 只见密文</td>
+                </tr>
+                <tr>
+                    <td><strong>网络嗅探</strong></td>
+                    <td style="color: #ff4d4f;">❌ 可被截获</td>
+                    <td style="color: #52c41a;">✅ 截获也无法解密</td>
+                </tr>
+                <tr>
+                    <td><strong>浏览器缓存</strong></td>
+                    <td style="color: #ff4d4f;">⚠️ 可能缓存明文</td>
+                    <td style="color: #52c41a;">✅ 只缓存密文</td>
+                </tr>
+                <tr>
+                    <td><strong>安全级别</strong></td>
+                    <td>⭐⭐</td>
+                    <td>⭐⭐⭐⭐⭐</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- F12 演示 -->
+    <div class="card">
+        <h2>🔍 F12 演示</h2>
+        <p style="color: #666; margin-bottom: 15px;">点击下方按钮后，打开浏览器 F12 → Network，观察请求和响应数据：</p>
+        <button class="btn btn-primary" onclick="demoF12()">模拟 F12 查看效果</button>
+        <div id="f12Result" style="margin-top: 15px;">
+            <div class="grid">
+                <div class="panel">
+                    <div class="panel-title">📤 请求数据（F12 Network）</div>
+                    <pre id="f12Request" style="background: #1e1e1e; color: #d4d4d4; padding: 10px; border-radius: 4px; font-size: 11px; overflow-x: auto;">等待演示...</pre>
+                </div>
+                <div class="panel">
+                    <div class="panel-title">📥 响应数据（F12 Network）</div>
+                    <pre id="f12Response" style="background: #1e1e1e; color: #d4d4d4; padding: 10px; border-radius: 4px; font-size: 11px; overflow-x: auto;">等待演示...</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 本地界面联调示例（AES 模拟）；生产集成必须使用后端官方 SM4/GCM 实现
+function sm4Encrypt(plaintext) {
+    const sm4Key = document.getElementById('sm4Key').value;
+    if (!sm4Key) throw new Error('请先输入 SM4 密钥');
+    const key = CryptoJS.enc.Utf8.parse(sm4Key);
+    const iv = CryptoJS.enc.Utf8.parse(sm4Key);
+    const encrypted = CryptoJS.AES.encrypt(plaintext, key, {
+        iv: iv,
+        mode: CryptoJS.mode.CBC,
+        padding: CryptoJS.pad.Pkcs7
+    });
+    return encrypted.toString();
+}
+
+// SM4 解密
+function sm4Decrypt(ciphertext) {
+    const sm4Key = document.getElementById('sm4Key').value;
+    if (!sm4Key) throw new Error('请先输入 SM4 密钥');
+    const key = CryptoJS.enc.Utf8.parse(sm4Key);
+    const iv = CryptoJS.enc.Utf8.parse(sm4Key);
+    const decrypted = CryptoJS.AES.decrypt(ciphertext, key, {
+        iv: iv,
+        mode: CryptoJS.mode.CBC,
+        padding: CryptoJS.pad.Pkcs7
+    });
+    return decrypted.toString(CryptoJS.enc.Utf8);
+}
+
+// 加密数据
+function encryptData() {
+    const plaintext = document.getElementById('plaintext').value;
+    if (!plaintext) {
+        alert('请输入明文数据');
+        return;
+    }
+    try {
+        const ciphertext = sm4Encrypt(plaintext);
+        document.getElementById('ciphertext').value = ciphertext;
+        document.getElementById('encryptResult').innerHTML = '✅ 加密成功';
+        document.getElementById('encryptResult').className = 'result';
+        document.getElementById('encryptResult').style.display = 'block';
+    } catch (e) {
+        document.getElementById('encryptResult').innerHTML = '❌ 加密失败: ' + e.message;
+        document.getElementById('encryptResult').className = 'error';
+        document.getElementById('encryptResult').style.display = 'block';
+    }
+}
+
+// 解密数据
+function decryptData() {
+    const ciphertext = document.getElementById('ciphertext').value;
+    if (!ciphertext) {
+        alert('请输入密文数据');
+        return;
+    }
+    try {
+        const plaintext = sm4Decrypt(ciphertext);
+        document.getElementById('plaintext').value = plaintext;
+        document.getElementById('encryptResult').innerHTML = '✅ 解密成功';
+        document.getElementById('encryptResult').className = 'result';
+        document.getElementById('encryptResult').style.display = 'block';
+    } catch (e) {
+        document.getElementById('encryptResult').innerHTML = '❌ 解密失败: ' + e.message;
+        document.getElementById('encryptResult').className = 'error';
+        document.getElementById('encryptResult').style.display = 'block';
+    }
+}
+
+// 清空
+function clearAll() {
+    document.getElementById('plaintext').value = '';
+    document.getElementById('ciphertext').value = '';
+    document.getElementById('encryptResult').style.display = 'none';
+}
+
+// 执行 API 查询
+async function executeQuery() {
+    const accessToken = document.getElementById('accessToken').value;
+    const reportId = document.getElementById('reportId').value;
+    const useEncryption = document.getElementById('useEncryption').checked;
+    const queryParams = document.getElementById('queryParams').value;
+
+    document.getElementById('apiResult').style.display = 'none';
+    document.getElementById('apiError').style.display = 'none';
+
+    try {
+        const usageResp = await fetch('http://localhost:18089/api/embed-tokens/usage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accessToken, reportId: Number(reportId) })
+        });
+        const usageData = await usageResp.json();
+        if (usageData.code !== 0 || !usageData.data.usageToken) {
+            throw new Error(usageData.message || 'Usage Token 签发失败');
+        }
+        let body;
+        let headers = {
+            'Content-Type': 'application/json',
+            'X-Usage-Token': usageData.data.usageToken
+        };
+
+        if (useEncryption) {
+            // 加密模式
+            const encryptedParams = sm4Encrypt(queryParams);
+            body = JSON.stringify({ encrypted: encryptedParams });
+            headers['X-Encrypted'] = 'true';
+        } else {
+            // 明文模式
+            body = JSON.stringify({ params: JSON.parse(queryParams) });
+        }
+
+        const response = await fetch(`http://localhost:18089/api/embed/${accessToken}/data`, {
+            method: 'POST',
+            headers: headers,
+            body: body
+        });
+
+        const data = await response.json();
+
+        if (data.code === 0) {
+            let result;
+            if (useEncryption && data.data && data.data.encrypted) {
+                // 解密响应
+                const decrypted = sm4Decrypt(data.data.encrypted);
+                result = JSON.parse(decrypted);
+            } else {
+                result = data.data;
+            }
+
+            document.getElementById('apiResult').innerHTML = `
+                <strong>✅ 查询成功</strong><br>
+                返回记录数：${result.rows ? result.rows.length : 0}<br>
+                列数：${result.columns ? result.columns.length : 0}
+            `;
+            document.getElementById('apiResult').style.display = 'block';
+        } else {
+            document.getElementById('apiError').innerHTML = `❌ 查询失败：${data.message}`;
+            document.getElementById('apiError').style.display = 'block';
+        }
+    } catch (e) {
+        document.getElementById('apiError').innerHTML = `❌ 请求失败：${e.message}`;
+        document.getElementById('apiError').style.display = 'block';
+    }
+}
+
+// 重置 API 测试
+function resetApiTest() {
+    document.getElementById('queryParams').value = '{"AAR008": "360000000000"}';
+    document.getElementById('apiResult').style.display = 'none';
+    document.getElementById('apiError').style.display = 'none';
+}
+
+// F12 演示
+function demoF12() {
+    const plaintext = document.getElementById('queryParams').value;
+    const useEncryption = document.getElementById('useEncryption').checked;
+
+    let requestDisplay, responseDisplay;
+
+    if (useEncryption) {
+        const encrypted = sm4Encrypt(plaintext);
+        requestDisplay = JSON.stringify({
+            "POST": "/api/embed/{accessToken}/data",
+            "Headers": {
+                "Content-Type": "application/json",
+                "X-Encrypted": "true",
+                "X-Usage-Token": "{每次请求新签发}"
+            },
+            "Body": {
+                "encrypted": encrypted
+            }
+        }, null, 2);
+
+        responseDisplay = JSON.stringify({
+            "code": 0,
+            "data": {
+                "encrypted": sm4Encrypt(JSON.stringify({
+                    "columns": [{"label": "省"}, {"label": "市"}, {"label": "县"}],
+                    "rows": [["江西省", "萍乡市", "武功山风景名胜区"]],
+                    "total": 1
+                }))
+            }
+        }, null, 2);
+    } else {
+        requestDisplay = JSON.stringify({
+            "POST": "/api/embed/{accessToken}/data",
+            "Headers": {
+                "Content-Type": "application/json",
+                "X-Usage-Token": "{每次请求新签发}"
+            },
+            "Body": {
+                "params": JSON.parse(plaintext)
+            }
+        }, null, 2);
+
+        responseDisplay = JSON.stringify({
+            "code": 0,
+            "data": {
+                "columns": [{"label": "省"}, {"label": "市"}, {"label": "县"}],
+                "rows": [["江西省", "萍乡市", "武功山风景名胜区"]],
+                "total": 1
+            }
+        }, null, 2);
+    }
+
+    document.getElementById('f12Request').textContent = requestDisplay;
+    document.getElementById('f12Response').textContent = responseDisplay;
+}
+
+// 页面加载
+window.onload = function() {
+    encryptData();
+};
+</script>
+</body>
+</html>

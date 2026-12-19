@@ -1,0 +1,28 @@
+# 社区发布镜像使用仓库根目录作为 Docker build context。
+# 保留 backend/src、backend/lib（由专用 Dockerfile 按需复制）和 release/community-release.yml。
+.git/
+.github/
+.claude/
+openspec/
+docs/
+frontend/
+release/*
+!release/community-release.yml
+backend/target/
+backend/logs/
+backend/src/test/
+backend/uploads/
+backend/lib/*.jar
+backend/lib/README.md
+release/*.tsv
+release/*.txt
+release/*.md
+release/*.json
+release/*.spdx.json
+**/node_modules/
+**/.vite/
+**/dist/
+**/dist-community/
+*.log
+.env
+.env.*

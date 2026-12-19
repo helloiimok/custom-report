@@ -1,0 +1,19 @@
+target/
+build/
+.idea/
+*.iml
+*.log
+HELP.md
+.mvn/
+mvnw
+mvnw.cmd
+application-local.yml
+application-local.properties
+
+app.log
+app.log.err
+app.pid
+
+# 调试日志与归档（cleanup 2026-08-05）
+*.err
+scratch/

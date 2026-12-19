@@ -1,0 +1,90 @@
+spring:
+  datasource:
+    # Option A: Testcontainers JDBC URL (requires Docker auto-discovery)
+    # url: jdbc:tc:postgresql:16:///custom_report
+    # driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+    # Option B: Direct JDBC to manually started PostgreSQL container
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/custom_report}
+    driver-class-name: org.postgresql.Driver
+    username: ${TEST_DB_USERNAME:postgres}
+    password: ${TEST_DB_PASSWORD:test-db-password}
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/postgresql
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+  autoconfigure:
+    exclude:
+      - com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceAutoConfigure
+
+  mail:
+    host: localhost
+    port: 25
+    username: test
+    password: test
+
+server:
+  port: 0
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:mapper/**/*.xml
+
+jwt:
+  secret: test-secret-key-for-unit-testing-minimum-32-bytes-long
+  expire-minutes: 60
+  header: Authorization
+  prefix: "Bearer "
+
+crypto:
+  secret: test-crypto-secret-32bytes-long-here!
+  key-id: test
+  previous-secrets: legacy-crypto-secret-for-it-01
+  previous-key-ids: legacy-it
+
+openapi:
+  token-expire-minutes: 120
+
+schedule:
+  enabled: false
+  scan-cron: "0 * * * * *"
+  manual-trigger-allow: true
+
+mail-from: noreply@test.local
+
+app:
+  tenant:
+    mode: PLATFORM
+    default-code: default
+  export:
+    dir: ${java.io.tmpdir}/custom-report-export-test
+    retention-hours: 24
+
+datasource:
+  idle-evict-ms: 1800000
+  idle-evict-interval-ms: 300000
+
+embed:
+  sign-secret: test-embed-sign-secret-32-bytes-long!!
+  sign-ttl-seconds: 60
+
+# 测试环境不校验商业授权，否则调度/嵌入/血缘等接口会被拦成 403，
+# 导致集成测试无法覆盖这些模块。授权逻辑本身由 LicenseService 的单元测试覆盖。
+license:
+  enforce: false
+
+logging:
+  level:
+    root: INFO
+    com.customreport: DEBUG
+    org.testcontainers: INFO

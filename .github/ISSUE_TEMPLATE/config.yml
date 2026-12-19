@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞报告
+    url: https://github.com/helloiimok/custom-report/security/advisories/new
+    about: 请勿通过公开 Issue 报告安全问题，请使用 GitHub 私密漏洞报告。
+  - name: 贡献指南
+    url: https://github.com/helloiimok/custom-report/blob/main/CONTRIBUTING.md
+    about: 提交代码前请先阅读贡献指南与 CLA 说明。

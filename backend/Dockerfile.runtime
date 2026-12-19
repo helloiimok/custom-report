@@ -1,0 +1,18 @@
+# 运行时镜像：不在镜像内编译，直接用已打好的 jar。
+# 用于「本机构建 + 快速启动」的场景，避免每次部署都重新拉 Maven 依赖。
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+RUN sed -e 's#https\?://dl-cdn.alpinelinux.org#https://mirrors.aliyun.com#g' /etc/apk/repositories > /tmp/repo \
+    && mv /tmp/repo /etc/apk/repositories \
+    && apk upgrade --no-cache \
+    && addgroup -S app && adduser -S app -G app
+
+ARG JAR_FILE=target/custom-report-backend-0.1.0.jar
+COPY ${JAR_FILE} app.jar
+# 地图底图数据：GeoService 从 app.geo.dir（默认 ./geo-data）读取。
+COPY geo-data ./geo-data
+
+USER app
+EXPOSE 18089
+ENTRYPOINT ["sh", "-c", "exec java ${JAVA_OPTS:--Xms256m -Xmx1024m} -jar app.jar"]

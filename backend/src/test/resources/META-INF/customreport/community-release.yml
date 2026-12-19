@@ -1,0 +1,13 @@
+channel: community
+
+community:
+  frontend_routes:
+    - /reports
+    - /dicts
+    - /admin/menus
+    - /admin/access
+  menu_codes:
+    - reports
+    - dicts
+    - admin-menus
+    - admin-access

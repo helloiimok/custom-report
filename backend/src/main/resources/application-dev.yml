@@ -1,0 +1,58 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:54322/custom_report
+    username: pdf_ai
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      pool-name: CustomReportHikariCP
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/postgresql
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+  # Mail (M5) - SMTP 配置 (SSL 加密, 端口 465)
+  # 账号和授权码只通过环境变量或本地未跟踪配置注入。
+  mail:
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:helloimok@foxmail.com}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_AUTH:true}
+          ssl:
+            enable: true
+            port: 465
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+            port: 465
+          starttls:
+            enable: false
+          connectiontimeout: 10000
+          timeout: 30000
+          writetimeout: 30000
+
+app:
+  upload:
+    dir: ./uploads
+  composite-demo:
+    jdbc-url: ${COMPOSITE_DEMO_JDBC_URL:jdbc:postgresql://127.0.0.1:54322/custom_report}
+    username: ${COMPOSITE_DEMO_DB_USERNAME:pdf_ai}
+    password: ${COMPOSITE_DEMO_DB_PASSWORD:${DB_PASSWORD}}
+
+# 开发环境可关闭授权强校验，方便本机调试全部功能。
+# 该豁免只允许从 loopback 访问；即使误部署开发配置，也不会对外开放商业功能。
+license:
+  enforce: false
+
+logging:
+  level:
+    root: INFO
+    com.customreport: DEBUG
+    com.baomidou.mybatisplus: WARN
